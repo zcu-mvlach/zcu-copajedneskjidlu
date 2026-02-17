@@ -1,0 +1,62 @@
+# build/Makefile.win - Windows build tasks (cmd.exe-friendly)
+# supports native build + cross build (linux/darwin/windows) when CGO_ENABLED=0
+
+APP       	?= copajedneskjidlu
+MAIN_PKG  	?= .
+BUILD_DIR 	?= ".\dist"
+
+LDFLAGS   	?=
+GCFLAGS   	?=
+BUILDFLAGS	?=
+
+GO        	?= go
+
+BIN_WIN_NATIVE := $(BUILD_DIR)\$(APP).exe
+ifneq ($(VERSION),)
+BIN_LINUX := $(BUILD_DIR)/$(APP)-$(VERSION)-linux-amd64
+BIN_DARWIN := $(BUILD_DIR)/$(APP)-$(VERSION)-darwin-amd64
+BIN_WIN_X := $(BUILD_DIR)/$(APP)-$(VERSION)-windows-amd64.exe
+else
+BIN_LINUX := $(BUILD_DIR)/$(APP)-linux-amd64
+BIN_DARWIN := $(BUILD_DIR)/$(APP)-darwin-amd64
+BIN_WIN_X := $(BUILD_DIR)/$(APP)-windows-amd64.exe
+endif
+
+.PHONY: build run fmt tidy clean build-linux build-darwin build-windows release
+
+build: $(BIN_WIN_NATIVE)
+
+$(BIN_WIN_NATIVE):
+	@if not exist $(BUILD_DIR) mkdir $(BUILD_DIR)
+	$(GO) build $(BUILDFLAGS) -gcflags "$(GCFLAGS)" -ldflags "$(LDFLAGS)" -o $(BIN_WIN_NATIVE) $(MAIN_PKG)
+
+run:
+	$(GO) run $(BUILDFLAGS) -gcflags "$(GCFLAGS)" -ldflags "$(LDFLAGS)" $(MAIN_PKG)
+
+fmt:
+	$(GO) fmt ./...
+
+tidy:
+	$(GO) mod tidy
+
+clean:
+	@if exist $(BUILD_DIR) rmdir /s /q $(BUILD_DIR)
+
+build-linux:
+	@if not exist $(BUILD_DIR) mkdir $(BUILD_DIR)
+	@set GOOS=linux&& set GOARCH=amd64&& set CGO_ENABLED=0&& \
+		$(GO) build $(BUILDFLAGS) -gcflags "$(GCFLAGS)" -ldflags "$(LDFLAGS)" -o $(BIN_LINUX) $(MAIN_PKG)
+
+build-darwin:
+	@if not exist $(BUILD_DIR) mkdir $(BUILD_DIR)
+	@set GOOS=darwin&& set GOARCH=amd64&& set CGO_ENABLED=0&& \
+		$(GO) build $(BUILDFLAGS) -gcflags "$(GCFLAGS)" -ldflags "$(LDFLAGS)" -o $(BIN_DARWIN) $(MAIN_PKG)
+
+build-windows:
+	@if not exist $(BUILD_DIR) mkdir $(BUILD_DIR)
+	@set GOOS=windows&& set GOARCH=amd64&& set CGO_ENABLED=0&& \
+		$(GO) build $(BUILDFLAGS) -gcflags "$(GCFLAGS)" -ldflags "$(LDFLAGS)" -o $(BIN_WIN_X) $(MAIN_PKG)
+
+release: build-linux build-darwin build-windows
+	@echo Release artifacts in $(BUILD_DIR)
+	@dir $(BUILD_DIR)

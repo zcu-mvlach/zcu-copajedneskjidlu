@@ -1,0 +1,59 @@
+# build/Makefile.unix - Linux/macOS build tasks
+
+APP      	?= copajedneskjidlu
+MAIN_PKG 	?= .
+BUILD_DIR	?= ./dist
+LDFLAGS  	?=
+GCFLAGS   	?=
+BUILDFLAGS	?=
+GO       	?= go
+
+BIN_UNIX := $(BUILD_DIR)/$(APP)
+ifneq ($(VERSION),)
+BIN_LINUX := $(BUILD_DIR)/$(APP)-$(VERSION)-linux-amd64
+BIN_DARWIN := $(BUILD_DIR)/$(APP)-$(VERSION)-darwin-amd64
+BIN_WIN := $(BUILD_DIR)/$(APP)-$(VERSION)-windows-amd64.exe
+else
+BIN_LINUX := $(BUILD_DIR)/$(APP)-linux-amd64
+BIN_DARWIN := $(BUILD_DIR)/$(APP)-darwin-amd64
+BIN_WIN := $(BUILD_DIR)/$(APP)-windows-amd64.exe
+endif
+
+
+.PHONY: build run fmt clean install tidy build-linux build-darwin build-windows release
+
+build: $(BIN_UNIX)
+
+$(BIN_UNIX):
+	@mkdir -p $(BUILD_DIR)
+	$(GO) build $(BUILDFLAGS) -gcflags "$(GCFLAGS)" -ldflags "$(LDFLAGS)" -o $@ $(MAIN_PKG)
+
+run:
+	$(GO) run $(BUILDFLAGS) -gcflags "$(GCFLAGS)" -ldflags "$(LDFLAGS)" $(MAIN_PKG)
+
+fmt:
+	$(GO) fmt ./...
+	@# Optional: gofmt everything including non-packages
+	@gofmt -w .
+
+tidy:
+	$(GO) mod tidy
+
+clean:
+	@rm -rf $(BUILD_DIR)
+
+build-linux:
+	@mkdir -p $(BUILD_DIR)
+	GOOS=linux GOARCH=amd64 CGO_ENABLED=0 $(GO) build $(BUILDFLAGS) -gcflags "$(GCFLAGS)" -ldflags "$(LDFLAGS)" -o $(BIN_LINUX) $(MAIN_PKG)
+
+build-darwin:
+	@mkdir -p $(BUILD_DIR)
+	GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 $(GO) build $(BUILDFLAGS) -gcflags "$(GCFLAGS)" -ldflags "$(LDFLAGS)" -o $(BIN_DARWIN) $(MAIN_PKG)
+
+build-windows:
+	@mkdir -p $(BUILD_DIR)
+	GOOS=windows GOARCH=amd64 CGO_ENABLED=0 $(GO) build $(BUILDFLAGS) -gcflags "$(GCFLAGS)" -ldflags "$(LDFLAGS)" -o $(BIN_WIN) $(MAIN_PKG)
+
+release: build-linux build-darwin build-windows
+	@echo "Release artifacts in $(BUILD_DIR)/"
+	@ls -lh $(BUILD_DIR)
